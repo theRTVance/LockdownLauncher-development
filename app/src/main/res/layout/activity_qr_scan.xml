@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Stage 17 in-app QR scanning (see QrScanActivity.kt): a full-screen CameraX PreviewView with
+    a prompt label. Replaces the earlier zxing-android-embedded CaptureActivity-based scanner —
+    that library manages its own separate camera stack (com.journeyapps.barcodescanner.camera),
+    entirely independent of the phone's own camera app (CameraLauncher). Two
+    different camera implementations competing for the same hardware in one app was a real
+    reliability risk (see QrScanActivity's KDoc), not just a style inconsistency.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <!-- Same COMPATIBLE implementation mode as the earlier in-app camera — see that layout's
+         comment for why (real black-screen bug on Moto hardware with the default mode). -->
+    <androidx.camera.view.PreviewView
+        android:id="@+id/qr_preview_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:implementationMode="compatible" />
+
+    <TextView
+        android:id="@+id/text_qr_scan_prompt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="48dp"
+        android:background="#80000000"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="@string/qr_scan_prompt"
+        android:textColor="@android:color/white" />
+
+</FrameLayout>

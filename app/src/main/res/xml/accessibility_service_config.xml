@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Stage 29 (see LockdownAccessibilityService.kt for the full rationale/limitations). Deliberately
+    NOT scoped to a package list (android:packageNames omitted entirely): this service must see
+    events from every package, both to detect the 3 specific dangerous Settings screens (which may
+    live under an OEM-specific Settings package, not just com.android.settings, see the class
+    KDoc) and to detect a non-whitelisted app reaching the foreground at all (e.g. via a
+    share-sheet/notification-action bypass), which by definition could be any package.
+
+    android:accessibilityEventTypes includes BOTH typeWindowStateChanged (the primary signal,
+    fires on every window/Activity transition) and typeWindowContentChanged. The content-changed
+    type is included because some Settings implementations (especially OEM skins) navigate between
+    sub-screens (e.g. the Accessibility settings list to a specific service's detail/toggle page)
+    within a single Activity via fragment swaps rather than a new window, which would not fire a
+    window-state-changed event at all. See LockdownAccessibilityService.reactToDangerousScreenIfAny()
+    for how this is used narrowly (dangerous-screen detection only, not the whitelist-kickout check,
+    to avoid excessive processing on every minor content change in an already-allowed app).
+
+    android:canRetrieveWindowContent="true" is required for rootInActiveWindow / node-tree
+    inspection, which is how the 3 dangerous screens are identified (class name is not a reliable
+    enough signal alone, see the class KDoc's honesty about this being a best-effort heuristic,
+    not a guaranteed-correct screen ID).
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="100"
+    android:description="@string/accessibility_service_description" />

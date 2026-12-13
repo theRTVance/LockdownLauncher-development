@@ -1,0 +1,26 @@
+<resources>
+
+    <!-- Icon-dominant grid button, matching the reference "6 big app-icon tiles" launcher
+         layout (iOS Assistive Access-style: large real app icon, small caption below, no
+         button chrome). Two things this fixes vs. the first attempt:
+         1. iconTint="@null" — MaterialButton tints its icon by default (normally desirable for
+            a monochrome glyph icon, but WRONG for a real, full-color app icon: it flattens the
+            icon to a solid silhouette, which is why icons were rendering as plain black boxes).
+            Without this, EVERY real app icon set via MainActivity.refreshWhitelistButtonIcons()/
+            wireCoreSystemButton()/AppAssignmentActivity would render broken, not just look
+            slightly off — this was a real, user-blocking bug, not cosmetic.
+         2. Large iconSize (64dp) + Widget.MaterialComponents.Button.TextButton (borderless, no
+            filled background chrome) so the real app icon fills most of the button and IS the
+            visual button, per the explicit reference image — not a small icon floating inside
+            a separate colored button shape. -->
+    <style name="Widget.LockdownLauncher.GridButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="iconGravity">top</item>
+        <item name="iconPadding">4dp</item>
+        <item name="iconSize">64dp</item>
+        <item name="iconTint">@null</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+</resources>

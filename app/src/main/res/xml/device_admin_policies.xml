@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Policy descriptor for LockdownDeviceAdminReceiver.
+
+    This app only wants the baseline effect of being an *active* (non-Owner) Device Admin:
+    Android requires "deactivate admin" before "uninstall" becomes available in system Settings
+    for any app with an active DeviceAdminReceiver. That protection is a standing OS behavior
+    tied to admin-active status itself, not to any specific policy flag declared here — verified
+    against Android's own Device Administration guidance before writing this file (not assumed).
+    No <limit-password/>, <force-lock/>, <wipe-data/>, <disable-camera/>, etc. are declared,
+    deliberately: this app does not use any of those capabilities, and requesting them would be
+    disclosed to the parent in Android's own activation dialog as things this app can do — which
+    would be misleading scope creep for a feature that only needs uninstall friction. Family Link
+    already holds Device Owner on this device; this app intentionally stays at the lesser,
+    policy-empty Device Admin tier.
+-->
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies />
+</device-admin>

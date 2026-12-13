@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- As of 2026-07-22 (Stage 22), this is needed ONLY for QrScanActivity's in-app CameraX QR
+         scanning — the Camera grid button launches the device's real default camera app
+         instead (ActivityResultContracts.TakePicture(), see SystemCamera.kt), which needs no
+         permission from this app at all (that's the external camera app's own concern). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Needed for all of this app's GitHub API/Gist sync calls (GistSyncClient.kt,
+         RemoteWhitelistSync.kt, LockdownCalendarSync.kt, etc.) — all HTTPS. Originally added
+         for ChorePwaActivity's embedded WebView (Stage 7), which was removed 2026-07-26 in favor
+         of the parent installing the Chore PWA as its own app via Chrome and assigning it to a
+         slot like any other installed app; this permission stayed since the sync calls need it
+         independently. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Added 2026-08-01 for ConnectivityCheck.kt's hasValidatedInternet() — the sync-health
+         escalation ladder (SyncHealthStore.kt) needs to distinguish "we tried GitHub and got a
+         real failure" from "we have no network path to try at all" (airplane mode, dead zone),
+         and getNetworkCapabilities() requires this permission. Normal, non-sensitive permission
+         (network state, not location/contents), granted automatically at install time. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- READ_CALENDAR removed 2026-07-22: CalendarContext.kt no longer reads the device's own
+         local calendar provider (see its KDoc for why that was the wrong data source for a
+         parent-controlled lockdown schedule) — it now reads a locally-cached fetch of a
+         separate, parent-only-editable shared ICS calendar instead (LockdownCalendarSync.kt),
+         which needs no special Android permission, just plain INTERNET (already declared
+         above). Do not re-add this permission without re-reading that KDoc first. -->
+
+    <!-- Required so packageManager.getLaunchIntentForPackage() can resolve arbitrary
+         whitelisted apps on API 30+ (package visibility filtering). A static <queries>
+         list isn't viable here because the whitelist is meant to be parent-editable/synced
+         to arbitrary packages (see WhitelistStore.kt) — the set of packages we need to see
+         isn't known at build time. This is a sideloaded device-management app (see
+         Launcher_Build_Spec.pdf's "Android 13+ Restricted Settings" edge case), not a Play
+         Store submission, so the Play Store QUERY_ALL_PACKAGES justification requirement
+         doesn't apply; revisit if distribution plans ever change. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Stage 9 photo pipeline (see PhotoObserver.kt): read access to the device's photo
+         library so the ContentObserver on MediaStore.Images.Media.EXTERNAL_CONTENT_URI can
+         open and downscale newly-added photos. READ_MEDIA_IMAGES is the modern granular media
+         permission introduced in API 33; READ_EXTERNAL_STORAGE (capped at maxSdkVersion 32
+         via the standard Android permission-transition pattern) covers the API 31-32 portion
+         of this app's minSdk 31 - targetSdk 36 range, where READ_MEDIA_IMAGES does not exist.
+         Neither permission is requested/checked by PhotoObserver.kt itself; see its KDoc. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!-- API 34+ "Select Photos" partial-access permission: if the parent grants only this
+         (not full READ_MEDIA_IMAGES), MediaStore access is limited to user-selected photos, but
+         it is still real access — MainActivity treats either this OR READ_MEDIA_IMAGES as
+         sufficient to register PhotoObserver, rather than treating a partial grant as a denial. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+
+    <!-- Phase 5 (2026-07-24), MediaWatcher.kt: READ_MEDIA_VIDEO is the API 33+ granular
+         permission for video, mirroring READ_MEDIA_IMAGES above. API 31-32 needs no separate
+         entry here — READ_EXTERNAL_STORAGE (already declared above) covers video the same way
+         it covers images on those API levels. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+
+    <!-- Stage 11 hardening: lets MainActivity prompt for Doze/battery-optimization exemption
+         in-app via Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, instead of requiring
+         the manual `adb shell dumpsys deviceidle whitelist +...` step described in the original
+         spec's edge-case table — same outcome (background photo/calendar work doesn't get
+         suspended by Doze), reachable without ADB access during setup. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Stage 29 (2026-07-23): READ_SMS lets a ContentObserver (see SmsObserver.kt) read text
+         and MMS content as it arrives, for parental monitoring — reading content://sms /
+         content://mms does NOT require default-SMS-app status, only this permission, so Google
+         Messages stays the actual texting app (spam filtering, RCS, etc. all untouched). -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Needed by RingtoneManager.setActualDefaultRingtoneUri() (Change Ringtone / Notification
+         Sound in DeviceSettingsActivity). Special permission: granted by the user via
+         Settings.ACTION_MANAGE_WRITE_SETTINGS, not a runtime prompt. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+
+    <!-- Stage 34 (2026-07-23): READ_CALL_LOG lets a ContentObserver (see CallLogObserver.kt)
+         read new calls as they arrive, for parental monitoring. Deliberately NOT paired with
+         READ_CONTACTS — CallLogObserver only reads CallLog.Calls.CACHED_NAME (a name the system
+         already resolved and stored in the call log itself), never a live contacts query, per
+         explicit parent privacy requirement (contacts are never read, only who was called). -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+
+    <!-- 2026-11-02: READ_CONTACTS, used ONLY by MessageNotificationListenerService to turn the
+         sender of an incoming text (a contacts link in the notification) into that one contact's
+         phone numbers, so a parent's text is recognised by NUMBER and not removed. Nothing is
+         stored or uploaded and no other contact is read. CallLogObserver above still does not
+         use it. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- 2026-10-24 (weekly rules reading, see RulesReadingActivity): RECORD_AUDIO for dictating
+         the rules aloud; CALL_PHONE so the parent-call shortcuts can place a call directly while
+         the real dialer is locked. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+
+    <!-- Added 2026-10-16: lets FailsafeActivity post a real system notification when the child
+         PIN (not the parent PIN) is used to clear Emergency Mode, so the parent is alerted
+         outside the app that something needs attention. Only a real runtime-gated permission on
+         API 33+ (Manifest.permission.POST_NOTIFICATIONS), auto-granted on this app's minSdk 31
+         with no prompt needed, same as every other permission here that predates a given API
+         level's runtime-gating. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Fixed 2026-10-15, real user-reported bug: RingerModeController/ProtectionPermissions
+         call NotificationManager.isNotificationPolicyAccessGranted/setInterruptionFilter, but
+         this normal permission declaration was missing entirely — without it, Lockdown Launcher
+         never appeared at all in Settings' "Do Not Disturb access" list (the system only lists
+         apps that declare this permission), so the parent had no way to grant it, and
+         RingerModeController.apply()'s own access check silently no-opped forever. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- Exact per-minute rule changes (MinuteTickReceiver). USE_EXACT_ALARM is auto-granted on 13+. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <application
+        android:name=".LockdownLauncherApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.LockdownLauncher">
+
+        <receiver
+            android:name=".MinuteTickReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.LockdownLauncher.MainActivity">
+            <!-- launchMode="singleTask" (2026-07-23): every secondary screen in this app
+                 (SettingsActivity, AppTrayActivity, etc.) is launched as a
+                 plain startActivity() into the SAME task as MainActivity, with no taskAffinity
+                 of its own. Without singleTask, pressing the physical/gesture Home button while
+                 one of those screens is in the foreground does nothing: Android only auto-clears
+                 activities stacked above a task's root and redelivers the Home intent via
+                 onNewIntent() when that root activity is declared singleTask — this is exactly
+                 how every real launcher (Nova, Pixel Launcher, AOSP Launcher3) makes Home work
+                 from their own app drawer/settings screens. Confirmed via `adb shell dumpsys
+                 activity activities` that MainActivity was the resumed root of a single task
+                 with no launchMode set; MainActivity.onNewIntent() already exists (Stage 14/18)
+                 and safely no-ops when neither of its known trigger extras is present, so no
+                 further code change was needed beyond this attribute. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!-- Re-added 2026-07-22 (was deliberately removed in Stage 2 on the reasoning
+                     that a HOME launcher doesn't need its own app-drawer icon). That held for
+                     `adb install -r` re-installs during development, but broke a genuine
+                     first-time sideload on real hardware: without a LAUNCHER-category activity,
+                     the on-device package installer can't create an app-drawer entry for this
+                     APK and refuses to complete the install ("doesn't have a default view"),
+                     rather than just installing icon-less. Keeping LAUNCHER fixes install
+                     without changing runtime behavior — MainActivity is still only ever reached
+                     as HOME in normal use; having a drawer icon too is a minor, harmless side
+                     effect. -->
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Stage 6 "secondary drawer" for After-Hours Free Time mode (see
+             AfterHoursDrawerActivity.kt). Only ever launched internally from MainActivity via
+             an explicit Intent, never from outside the app, hence exported="false". -->
+        <activity
+            android:name=".AfterHoursDrawerActivity"
+            android:exported="false" />
+
+        <!-- Stage 8 5-crash failsafe emergency UI (see FailsafeActivity.kt). Only ever launched
+             internally from MainActivity when CrashCounterStore.isFailsafeActive() is true,
+             hence exported="false". -->
+        <activity
+            android:name=".FailsafeActivity"
+            android:exported="false" />
+
+        <!-- Stage 14 "App Tray" (see AppTrayActivity.kt): full listing of every currently-
+             allowed app, reachable via the "ALL APPS" button on MainActivity's root view. Only
+             ever launched internally, hence exported="false". -->
+        <activity
+            android:name=".AppTrayActivity"
+            android:exported="false" />
+
+        <!-- Stage 14 "assign what goes where" (see AppAssignmentActivity.kt): PIN-gated picker
+             for which real installed app fills a whitelist-driven grid slot. Only ever launched
+             internally via a long-press on a grid button, hence exported="false". -->
+        <activity
+            android:name=".AppAssignmentActivity"
+            android:exported="false" />
+
+        <!-- Stage 17 in-app CameraX-based QR scanner (see QrScanActivity.kt), replacing the
+             earlier zxing-android-embedded CaptureActivity. Only ever launched internally via
+             QrScanLauncher, hence exported="false". -->
+        <activity
+            android:name=".QrScanActivity"
+            android:exported="false" />
+
+        <!-- Stage 18 settings screen (see SettingsActivity.kt): the reliable entry point for
+             All Apps / Set Up Device / Change Background, reached via the small persistent
+             icon on the main grid. Only ever launched internally, hence exported="false". -->
+        <!-- 2026-10-24: weekly rules-reading popup, launched by MainActivity while the lock is active. -->
+        <activity
+            android:name=".RulesReadingActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:theme="@style/Theme.LockdownLauncher.Settings"
+            android:exported="false" />
+
+        <!-- Added 2026-10-15 (see PermissionsActivity.kt): the 4 special-permission request
+             buttons, pulled out of SettingsActivity into their own PIN-gated submenu so one PIN
+             entry unlocks all of them instead of re-prompting per button. Only ever launched
+             internally (from SettingsActivity's "Permissions" button), hence exported="false". -->
+        <activity
+            android:name=".PermissionsActivity"
+            android:theme="@style/Theme.LockdownLauncher.Settings"
+            android:exported="false" />
+
+        <!-- Added 2026-10-16 (see DeviceSettingsActivity.kt): Change Background/Ringtone/
+             Notification Sound, pulled out of SettingsActivity into their own ChildPinStore-gated
+             submenu, mirroring PermissionsActivity's pattern. Only ever launched internally (from
+             SettingsActivity's "Device Settings" button), hence exported="false". -->
+        <activity
+            android:name=".DeviceSettingsActivity"
+            android:theme="@style/Theme.LockdownLauncher.Settings"
+            android:exported="false" />
+
+        <!-- Stage 29 (2026-07-23): Device Admin — uninstall-protection friction only (Family
+             Link already holds Device Owner on this phone; see LockdownDeviceAdminReceiver.kt's
+             KDoc). android:exported="true" is required — system code, not this app, invokes
+             this receiver. -->
+        <receiver
+            android:name=".LockdownDeviceAdminReceiver"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:exported="true">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin_policies" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Stage 29 (2026-07-23): Accessibility Service — see LockdownAccessibilityService.kt's
+             KDoc for full scope/limitations. Only ever enabled by the parent via Android's own
+             Accessibility settings screen (no deep link to one specific service exists on stock
+             Android), never launched directly by this app. -->
+        <service
+            android:name=".LockdownAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Stage 31 (2026-07-23): reads message notifications from the current default
+             messaging app (see MessageNotificationListenerService.kt's KDoc for why — RCS
+             conversations are confirmed on real hardware NOT to appear in content://sms at all).
+             Only ever enabled by the parent via Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,
+             never launched directly by this app. -->
+        <service
+            android:name=".MessageNotificationListenerService"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>

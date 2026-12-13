@@ -1,0 +1,46 @@
+{
+  "profile_name": "Alex",
+  "calendar_ics_url": null,
+  "whitelist": {
+    "profile_name": "Alex",
+    "apps": [
+      {
+        "package_name": "com.android.phone",
+        "display_name": "Phone",
+        "category": "core",
+        "slot": null,
+        "slot_keyword": null,
+        "slot_is_default": false,
+        "available_when_unscheduled": false
+      }
+    ]
+  },
+  "default_apps": [
+    {
+      "package_name": "com.android.phone",
+      "display_name": "Phone",
+      "category": "core",
+      "slot": null,
+      "slot_keyword": null,
+      "slot_is_default": false,
+      "available_when_unscheduled": false
+    }
+  ],
+  "keyword_mapping": null,
+  "rules_reading": {
+    "enabled": true,
+    "phone_rules": [
+      "this",
+      "is wo rules"
+    ],
+    "house_rules": [
+      "Shoes off"
+    ],
+    "parent_numbers": [
+      {
+        "label": "Mom",
+        "number": "+15555550100"
+      }
+    ]
+  }
+}

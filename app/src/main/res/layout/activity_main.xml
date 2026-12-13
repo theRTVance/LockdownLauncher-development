@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stage 30 (2026-07-23): all gesture-based entry points removed entirely, permanently — root
+     is a plain FrameLayout. The "ALL APPS" button below is the only way into AppTrayActivity;
+     do not reintroduce any swipe/gesture detection here.
+
+     Stage 33 (2026-07-23): deliberately NO android:background here (was @android:color/white,
+     removed) — this app's theme (Theme.LockdownLauncher.MainActivity) sets
+     windowShowWallpaper="true" specifically so the real system wallpaper (set via
+     MainActivity.launchSetWallpaperFlow()'s ACTION_SET_WALLPAPER, the OS's own native
+     picker+crop UI) shows through. An opaque background here would defeat that entirely by
+     painting over the wallpaper — this was the actual bug behind "Change Background acts like
+     it works but doesn't," found 2026-07-23: the trigger was fixed but this other half wasn't. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- paddingBottom is larger than the other 3 sides (96dp vs 16dp) so the last row (Camera)
+         doesn't extend underneath btn_settings below — confirmed via real-device UI dump
+         2026-07-22 that without this, Camera's full-width row bounds actually overlapped the
+         settings icon's tap target (both claim the bottom-right corner), a real touch-target
+         conflict, not just a visual one. -->
+    <androidx.gridlayout.widget.GridLayout
+        android:id="@+id/main_grid_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingStart="16dp"
+        android:paddingTop="66dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="96dp"
+        app:columnCount="2"
+        app:rowCount="6">
+
+        <!-- Row 1, Column 1: Phone -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_phone"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_phone_label"
+            app:layout_column="0"
+            app:layout_columnWeight="1"
+            app:layout_row="0"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 1, Column 2: Texts -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_texts"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_texts_label"
+            app:layout_column="1"
+            app:layout_columnWeight="1"
+            app:layout_row="0"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 2, Column 1: Calendar -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_calendar"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_calendar_label"
+            app:layout_column="0"
+            app:layout_columnWeight="1"
+            app:layout_row="1"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 2, Column 2: Tasks -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_tasks"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_tasks_label"
+            app:layout_column="1"
+            app:layout_columnWeight="1"
+            app:layout_row="1"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 3, Column 1: Navigation -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_navigation"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_navigation_label"
+            app:layout_column="0"
+            app:layout_columnWeight="1"
+            app:layout_row="2"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 3, Column 2: Chores/Camera -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_chores"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_chores_label"
+            app:layout_column="1"
+            app:layout_columnWeight="1"
+            app:layout_row="2"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 4, Column 1: context-injected slot (Stage 6). Hidden by default; shown by
+             MainActivity when the calendar context engine detects an active "church"/"seminary"
+             event (launches the whitelist's "Scriptures" entry), or otherwise as the entry point
+             into the After-Hours drawer when the "afterhours" context is active. Church takes
+             priority if both happen to be active at once — see MainActivity.updateContextualUi(). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_context_extra"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:visibility="gone"
+            app:layout_column="0"
+            app:layout_columnWeight="1"
+            app:layout_row="3"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 4, Column 2: conditional YouTube slot (Stage 6). Hidden by default; shown by
+             MainActivity when ContextSettingsStore.isYoutubeAllowed() is true. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_youtube"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_youtube_label"
+            android:visibility="gone"
+            app:layout_column="1"
+            app:layout_columnWeight="1"
+            app:layout_row="3"
+            app:layout_rowWeight="1" />
+
+        <!-- Row 5: Camera. Always visible, spans both columns, full row height (reverted from
+             Stage 25's half-height/shared-row experiment). Launches the device's real default
+             camera app via ActivityResultContracts.TakePicture() (Stage 22) rather than going
+             through the whitelist package-lookup path — see MainActivity.wireGridButtons() and
+             SystemCamera.kt's KDoc: no single package name (or small enumerable set) reliably
+             identifies "the camera app" across real OEM hardware, so this asks the OS to
+             resolve it, the same "ask the system" principle used for Phone/SMS. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_camera"
+            style="@style/Widget.LockdownLauncher.GridButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_margin="8dp"
+            android:text="@string/btn_camera_label"
+            app:layout_column="0"
+            app:layout_columnSpan="2"
+            app:layout_columnWeight="1"
+            app:layout_row="4"
+            app:layout_rowWeight="1" />
+
+        <!-- Tablet-only (2026-11-21): last 4 apps opened through the launcher. Hidden on phones;
+             see MainActivity.applyTabletRecents(). -->
+        <LinearLayout
+            android:id="@+id/recents_row"
+            android:layout_width="0dp"
+            android:layout_height="120dp"
+            android:layout_margin="8dp"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_column="0"
+            app:layout_columnSpan="2"
+            app:layout_columnWeight="1"
+            app:layout_row="5">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_recent_1"
+                style="@style/Widget.LockdownLauncher.GridButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_recent_2"
+                style="@style/Widget.LockdownLauncher.GridButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_recent_3"
+                style="@style/Widget.LockdownLauncher.GridButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_recent_4"
+                style="@style/Widget.LockdownLauncher.GridButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+        </LinearLayout>
+
+    </androidx.gridlayout.widget.GridLayout>
+
+    <!-- Small, persistent settings icon (Stage 18, restored). Positioned with a generous bottom
+         margin (48dp) to sit clear of the system gesture-navigation inset strip along the very
+         bottom edge. -->
+    <ImageButton
+        android:id="@+id/btn_settings"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="48dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/settings_title"
+        android:src="@android:drawable/ic_menu_manage" />
+
+    <!-- Stage 27: the only entry point into AppTrayActivity. Pinned bottom-center, with real
+         clearance (56dp) above the nav bar so it doesn't collide with system gesture/button
+         hit-targets.
+         Stage 37 (2026-07-23): swapped from a plain text MaterialButton to a real app-drawer-style
+         icon (dark circular chip + white 3x3 dot grid, see ic_apps_grid.xml/
+         bg_apps_button_circle.xml) matching the reference image the user sent, instead of a
+         literal "All Apps" text label. -->
+    <ImageButton
+        android:id="@+id/btn_apps"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="56dp"
+        android:background="@drawable/bg_apps_button_circle"
+        android:contentDescription="@string/btn_all_apps_label"
+        android:padding="14dp"
+        android:src="@drawable/ic_apps_grid" />
+
+    <!-- Tablet only: small round camera button on the all-apps row, midway between the all-apps
+         button and the settings icon. Positioned in code (MainActivity.placeTabletCameraButton);
+         the grid's big btn_camera is hidden on tablets. -->
+    <ImageButton
+        android:id="@+id/btn_camera_tablet"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginBottom="56dp"
+        android:background="@drawable/bg_apps_button_circle"
+        android:contentDescription="@string/btn_camera_label"
+        android:padding="14dp"
+        android:visibility="gone" />
+
+    <!-- Version label (2026-10-11): shows the installed app version so it's easy to confirm which
+         build is on the phone. Set from code in MainActivity.onCreate() via the package manager. -->
+    <TextView
+        android:id="@+id/version_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="8dp"
+        android:textSize="12sp"
+        android:textColor="#80FFFFFF" />
+
+    <!-- 2026-11-02: orange "GROUNDED" strip across the very top, shown only while the Grounded
+         rule is the winning one (MainActivity.updateGroundedBanner). Top padding is set from the
+         real status-bar inset at runtime so it sits just below the status bar either way. -->
+    <TextView
+        android:id="@+id/text_grounded_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#FF9800"
+        android:gravity="center"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:text="@string/banner_grounded"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.2"
+        android:visibility="gone" />
+
+</FrameLayout>

@@ -1,0 +1,25 @@
+{
+  "profile_name": "default",
+  "apps": [
+    {
+      "package_name": "com.google.android.calendar",
+      "display_name": "Calendar",
+      "category": "core"
+    },
+    {
+      "package_name": "com.google.android.apps.tasks",
+      "display_name": "Tasks",
+      "category": "core"
+    },
+    {
+      "package_name": "com.google.android.apps.maps",
+      "display_name": "Maps",
+      "category": "core"
+    },
+    {
+      "package_name": "com.android.vending",
+      "display_name": "Play Store",
+      "category": "core"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <!-- NoActionBar: a HOME/launcher app must not show a title bar with its own app name across
+         the top — a real home screen never does, and having one is exactly what makes this look
+         like "an app called Lockdown Launcher that's currently open" rather than the actual home
+         screen. Was DarkActionBar (the default template theme), never revisited until this was
+         reported as a real, visible problem on-device. -->
+    <style name="Theme.LockdownLauncher" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/purple_500</item>
+        <item name="colorPrimaryVariant">@color/purple_700</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">@color/teal_200</item>
+        <item name="colorSecondaryVariant">@color/teal_700</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!-- Customize your theme here. -->
+    </style>
+
+    <!-- Stage 33 (2026-07-23): the missing other half of the "Change Background" fix — switching
+         the trigger to Android's native ACTION_SET_WALLPAPER (see MainActivity.kt's
+         launchSetWallpaperFlow()) does nothing visually unless this app's own window is actually
+         set up to show the system wallpaper through it. windowShowWallpaper is what makes that
+         happen; scoped to MainActivity only (not the base theme) so other screens (Settings,
+         Chore PWA, etc.) keep their normal opaque background. activity_main.xml's root must also
+         have no opaque background of its own for this to be visible — see that file's comment.
+
+         Stage 36 follow-up (2026-07-23): windowShowWallpaper alone was NOT sufficient — confirmed
+         live, user picked "Both" in the OS's own Home/Lock/Both wallpaper-target chooser (so the
+         OS-level wallpaper genuinely was set for Home, ruling out that theory), yet this app's
+         home screen still rendered solid black while the lock screen correctly showed the new
+         wallpaper. Root cause: Theme.MaterialComponents (this style's ancestor) sets an opaque
+         android:windowBackground (from ?attr/colorBackground) — windowShowWallpaper only enables
+         the wallpaper surface behind the window, it does not stop the window's own background
+         from being drawn on top of it. Both attributes are required together; windowBackground
+         must be transparent for the wallpaper underneath to actually be visible. -->
+    <style name="Theme.LockdownLauncher.MainActivity" parent="Theme.LockdownLauncher">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+    <!-- 2026-10-11: Settings screen is always dark, regardless of the phone's day/night setting. -->
+    <style name="Theme.LockdownLauncher.Settings" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">@color/settings_background</item>
+    </style>
+</resources>

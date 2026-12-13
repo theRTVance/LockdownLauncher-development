@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Sample data extraction rules file; uncomment and customize as necessary.
+   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   for details.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- secure_provisioning_prefs is encrypted with a non-exportable Keystore-derived
+             MasterKey; if backed up, restoring to a new device leaves an undecryptable
+             file that would crash ProvisioningStore on open. Exclude it. -->
+        <exclude domain="sharedpref" path="secure_provisioning_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="secure_provisioning_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>

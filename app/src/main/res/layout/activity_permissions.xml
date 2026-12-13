@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/settings_background"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:text="@string/permissions_title"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_settings_device_admin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/btn_settings_device_admin_label" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_settings_accessibility"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/btn_settings_accessibility_label" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_settings_notification_access"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/btn_settings_notification_access_label" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_settings_dnd_access"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/btn_settings_dnd_access_label" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_settings_change_parent_pin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/btn_settings_change_parent_pin_label" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_settings_change_child_pin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/btn_settings_change_child_pin_label" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_permissions_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/btn_back_label" />
+
+</LinearLayout>
